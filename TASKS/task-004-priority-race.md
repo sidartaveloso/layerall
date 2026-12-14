@@ -1,9 +1,8 @@
 # Task 004 — Estratégia `priority_race` com Strategy type generalizado
 
-Status: in-progress
+Status: done
 Type: feat
 Assignee: Sidarta Veloso
-Priority: medium
 
 ## Description
 
