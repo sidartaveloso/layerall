@@ -1,6 +1,6 @@
 # 🧩 Task 010 — Lançamento publica com pnpm: a dependência entre pacotes sai com a versão
 
-- Status: in-progress
+- Status: in-review
 - Type: fix
 - Assignee: sidartaveloso
 
@@ -22,17 +22,27 @@ repositório.
 
 <!-- [x] feito · [ ] em aberto · [ ] ... — adiado: <razão> para o que se decidiu não fazer -->
 
-- [ ] `.releaserc.json`: `npmPublish: false` nas quatro entradas do `@semantic-release/npm`, que continua levando a
+- [x] `.releaserc.json`: `npmPublish: false` nas quatro entradas do `@semantic-release/npm`, que continua levando a
       versão aos `package.json`; a publicação sai do `semantic-release`
-- [ ] `package.json`: `release` com `--no-ci`, porque o lançamento roda na máquina, e `release:publish`, que publica os
+- [x] `package.json`: `release` com `--no-ci`, porque o lançamento roda na máquina, e `release:publish`, que publica os
       quatro pacotes com `pnpm`, um de cada vez e em ordem de dependência, pulando versão que já está no npm
-- [ ] `RELEASE.md`: o passo a passo do lançamento (main atualizada, `pnpm release`, `pnpm release:publish` com a
+- [x] `RELEASE.md`: o passo a passo do lançamento (main atualizada, `pnpm release`, `pnpm release:publish` com a
       confirmação no navegador) e o porquê do `pnpm`
-- [ ] `.github/workflows/release.yml`: comentário e variáveis de ambiente de acordo com o processo; o workflow não
+- [x] `.github/workflows/release.yml`: comentário e variáveis de ambiente de acordo com o processo; o workflow não
       publica no npm
-- [ ] Marcar como obsoletas no npm as nove versões quebradas, com a mensagem apontando para a 2.2.0
+- [x] `.prettierignore`: o `CHANGELOG.md`, que o `semantic-release` reescreve a cada lançamento, e a pasta `.taskin/`
+      saem do `format:check`, que reprovava a develop logo depois de cada release
+- [x] Marcar como obsoletas no npm as nove versões quebradas, com a mensagem apontando para a 2.2.0 (`npm deprecate`
+      `@layerall/<pacote>@>=2.0.1 <2.2.0`, conferido com `npm view ... deprecated --prefer-online`)
 
 ## Notes
+
+- Prova, com um `.npmrc` vazio (`NPM_CONFIG_USERCONFIG`): `semantic-release --dry-run --no-ci` conclui o
+  `verifyConditions` das quatro entradas do `@semantic-release/npm` sem credencial do npm, e os commits `build`, `ci`
+  e `docs` desta task não geram versão ("There are no relevant changes").
+- `pnpm release:publish --dry-run` com a 2.2.0 já no npm: "There are no new packages that should be published". O
+  `publish` recursivo do pnpm 10 tira da lista o que já está publicado e percorre os pacotes um de cada vez, em ordem
+  de dependência.
 
 - Publicar por OIDC (publicador confiável do npm) a partir do GitHub Actions dispensaria a confirmação manual, mas pede
   configurar o publicador de cada pacote no npm. Fica fora desta task.
