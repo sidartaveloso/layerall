@@ -1,3 +1,11 @@
+# [2.2.0](https://github.com/sidartaveloso/layerall/compare/v2.1.0...v2.2.0) (2026-12-14)
+
+
+### Features
+
+* **core:** estratégia própria — quem usa registra a sua no Router ([937674e](https://github.com/sidartaveloso/layerall/commit/937674e3f9805a40587e5b2a719556c9fcf14394))
+* **core:** estratégia própria registrada no Router (task-009) ([1570d63](https://github.com/sidartaveloso/layerall/commit/1570d63f3c3cb57adff7ca48d804dba580845ff7))
+
 # [2.1.0](https://github.com/sidartaveloso/layerall/compare/v2.0.2...v2.1.0) (2026-08-12)
 
 ### Features
