@@ -2,8 +2,9 @@ name: Release
 
 on:
   workflow_dispatch:
-  # Releases are currently published manually via `npm publish` until an
-  # NPM_TOKEN secret is configured; see docs/tutorials/allgeo.md.
+  # Versions, tags and creates the GitHub Release only. The packages are
+  # published with `pnpm release:publish` from a maintainer's machine, which
+  # confirms the npm account's 2FA in the browser; see RELEASE.md.
 
 permissions:
   contents: write
@@ -46,5 +47,4 @@ jobs:
       - name: Semantic Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: pnpm exec semantic-release
