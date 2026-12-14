@@ -1,9 +1,8 @@
 # Task 005 — Estratégia `geo_rule`: roteamento por região geográfica
 
-Status: in-progress
+Status: done
 Type: feat
 Assignee: Sidarta Veloso
-Priority: medium
 
 ## Description
 
