@@ -1,6 +1,6 @@
 # Task 009 — Estratégia própria: quem usa registra a sua estratégia no Router
 
-Status: pending
+Status: in-progress
 Type: feat
 Assignee: sidartaveloso
 
