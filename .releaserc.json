@@ -12,25 +12,29 @@
     [
       "@semantic-release/npm",
       {
-        "pkgRoot": "packages/core"
+        "pkgRoot": "packages/core",
+        "npmPublish": false
       }
     ],
     [
       "@semantic-release/npm",
       {
-        "pkgRoot": "packages/sdk"
+        "pkgRoot": "packages/sdk",
+        "npmPublish": false
       }
     ],
     [
       "@semantic-release/npm",
       {
-        "pkgRoot": "packages/cli"
+        "pkgRoot": "packages/cli",
+        "npmPublish": false
       }
     ],
     [
       "@semantic-release/npm",
       {
-        "pkgRoot": "packages/plugin-prometheus"
+        "pkgRoot": "packages/plugin-prometheus",
+        "npmPublish": false
       }
     ],
     [
