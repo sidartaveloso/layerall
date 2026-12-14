@@ -23,7 +23,7 @@
 ### Core Principles
 
 - **Unified contracts** — A stable interface (`create()`, `send()`, `status()`, `cancel()`) mapped to each provider
-- **Pluggable strategies** — round‑robin, load‑balance, most‑fast/lowest‑latency, failover, geo‑rule (regional)
+- **Pluggable strategies** — round‑robin, load‑balance, most‑fast/lowest‑latency, failover, geo‑rule (regional), priority race, fan‑out, or your own
 - **Resilience** — retries, circuit breaker and automatic fallback per operation
 - **Observability** — latency, errors, cost spread and auditable `providerReceipt`
 - **Governance** — policies per tenant/route, rate‑limit, normalized webhooks
@@ -83,14 +83,16 @@ console.log(result.id, result.provider, result.status);
 
 ## Strategies
 
-| Strategy        | Description                                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| `round_robin`   | Distributes volume equally across providers                                                     |
-| `load_balance`  | Weighted selection by provider capacity                                                         |
-| `most_fast`     | Picks the lowest‑latency eligible provider                                                      |
-| `failover`      | Tries providers in order until one succeeds                                                     |
-| `geo_rule`      | Routes by payload coordinate over GeoJSON regions (3D vertices `[lng, lat, alt]` gate altitude) |
-| `priority_race` | Fires all eligible providers in parallel, returns first success in priority order               |
+| Strategy        | Description                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `round_robin`   | Distributes volume equally across providers                                                      |
+| `load_balance`  | Weighted selection by provider capacity                                                          |
+| `most_fast`     | Picks the lowest‑latency eligible provider                                                       |
+| `failover`      | Tries providers in order until one succeeds                                                      |
+| `geo_rule`      | Routes by payload coordinate over GeoJSON regions (3D vertices `[lng, lat, alt]` gate altitude)  |
+| `priority_race` | Fires all eligible providers in parallel, returns first success in priority order                |
+| `fan_out`       | Fires all eligible providers in parallel and returns every outcome, with no single winner        |
+| your own        | Any `Strategy` you register in `RouterOptions.strategies`, used by name in the policy or request |
 
 ## Releases
 

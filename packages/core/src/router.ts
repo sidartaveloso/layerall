@@ -12,7 +12,12 @@ import type {
   TenantPolicy,
 } from './types.js';
 import { GeoRuleError } from './types.js';
-import { strategies, type SelectionContext } from './strategies.js';
+import {
+  isBuiltinStrategy,
+  strategies,
+  type SelectionContext,
+  type Strategy,
+} from './strategies.js';
 import { buildReceipt, clamp, sleep, uid, AbortedError } from './utils.js';
 
 const DEFAULT_TENANT = 'default';
@@ -24,6 +29,12 @@ export interface RouterOptions {
   observer?: Observer;
   defaultStrategy?: StrategyName;
   defaultTimeoutMs?: number;
+  /**
+   * Your own strategies, by name, for this Router only. The policy, the
+   * request (`options.strategy`) and `defaultStrategy` refer to them by that
+   * name. A name of a built-in strategy is refused.
+   */
+  strategies?: Record<string, Strategy>;
 }
 
 export class Router {
@@ -32,6 +43,7 @@ export class Router {
   private readonly observer?: Observer;
   private readonly defaultStrategy: StrategyName;
   private readonly defaultTimeoutMs: number;
+  private readonly customStrategies: ReadonlyMap<string, Strategy>;
   private readonly rrIndex = { value: 0 };
 
   constructor(opts: RouterOptions) {
@@ -40,6 +52,13 @@ export class Router {
     this.observer = opts.observer;
     this.defaultStrategy = opts.defaultStrategy ?? 'round_robin';
     this.defaultTimeoutMs = opts.defaultTimeoutMs ?? 8000;
+    const custom = Object.entries(opts.strategies ?? {});
+    for (const [name] of custom) {
+      if (isBuiltinStrategy(name)) {
+        throw new Error(`a estratégia "${name}" já vem no LayerAll; registre a sua com outro nome`);
+      }
+    }
+    this.customStrategies = new Map(custom);
   }
 
   async execute<TData = unknown, TResult = unknown>(
@@ -56,6 +75,17 @@ export class Router {
 
     const requestId = payload.externalId ?? uid('req');
     this.observer?.onStart?.({ requestId, operation, strategy });
+
+    const custom = this.customStrategies.get(strategy);
+    const select = isBuiltinStrategy(strategy) ? strategies[strategy] : custom;
+    if (!select) {
+      return this.finishFailed<TResult>(
+        requestId,
+        operation,
+        'unknown_strategy',
+        `estratégia desconhecida: "${strategy}"; registre-a em RouterOptions.strategies`
+      );
+    }
 
     const eligible = this.eligibleProviders(tenant);
     if (eligible.length === 0) {
@@ -82,15 +112,45 @@ export class Router {
     const startedAt = performance.now();
     let order: Provider[];
     try {
-      const selection = failover ? eligible : strategies[strategy](selectionCtx);
+      const selection = failover ? eligible : select(selectionCtx);
       order = Array.isArray(selection) ? selection : selection ? [selection] : [];
     } catch (err) {
       if (err instanceof GeoRuleError) {
-        const out = this.fail<TResult>(requestId, operation, err.code, err.message, 0, 0);
-        this.observer?.onFinish?.(out);
-        return out;
+        return this.finishFailed<TResult>(requestId, operation, err.code, err.message);
       }
-      throw err;
+      if (!custom) throw err;
+      return this.finishFailed<TResult>(
+        requestId,
+        operation,
+        'strategy_error',
+        `a estratégia "${strategy}" falhou: ${errMsg(err)}`
+      );
+    }
+
+    if (custom && !failover) {
+      // A strategy from outside picks only among the eligible providers, and
+      // an empty pick means nobody fits the request: never fall back to all.
+      if (order.length === 0) {
+        return this.finishFailed<TResult>(
+          requestId,
+          operation,
+          'no_selection',
+          `a estratégia "${strategy}" não escolheu nenhum provedor`
+        );
+      }
+      const byId = new Map(eligible.map(p => [p.id, p]));
+      const foreign = order.filter(p => !byId.has(p.id));
+      if (foreign.length > 0) {
+        return this.finishFailed<TResult>(
+          requestId,
+          operation,
+          'invalid_selection',
+          `a estratégia "${strategy}" escolheu provedores que não são elegíveis: ${foreign
+            .map(p => `"${p.id}"`)
+            .join(', ')}`
+        );
+      }
+      order = order.map(p => byId.get(p.id) as Provider);
     }
     const targets = order.length > 0 ? order : eligible;
 
@@ -546,6 +606,18 @@ export class Router {
   }
 
   // Using overload: caller casts to TResult for ergonomics
+  /** A failure decided before any provider is called, reported to the observer. */
+  private finishFailed<TResult>(
+    requestId: string,
+    operation: OperationName,
+    code: string,
+    message: string
+  ): OperationResult<TResult> {
+    const out = this.fail<TResult>(requestId, operation, code, message, 0, 0);
+    this.observer?.onFinish?.(out);
+    return out;
+  }
+
   private fail<TResult>(
     requestId: string,
     operation: OperationName,

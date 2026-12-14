@@ -2,6 +2,8 @@
 
 A estratégia define **qual provedor será chamado** a cada requisição. A política pode definir uma estratégia diferente para cada operação, e o cliente pode fazer override por request.
 
+Além das sete embutidas, você pode escrever a sua e registrá-la no `Router`: veja [Estratégia própria](#estrategia-propria).
+
 ## `round_robin`
 
 Distribui o volume igualmente entre provedores elegíveis, em ordem cíclica.
@@ -170,6 +172,64 @@ Cogitamos adicionar `merge?: (entries) => T` direto em `OperationRequestOptions`
 3. **Quebraria a simetria com `geo_rule`/`priority_race`**, que nunca tocam no `result` — só normalizam o envelope. `fan_out` fazendo diferente criaria uma exceção sem motivo forte.
 
 `isFanOutResult`/`mergeFanOut` resolvem a mesma necessidade como funções compostas de fora, sem adicionar estado inválido ao tipo de `execute()`.
+
+## Estratégia própria
+
+Quando a escolha depende de algo que só o seu domínio sabe (preço com moeda, nota de qualidade, o que o pedido exige), escreva a estratégia e registre-a no `Router` com um nome:
+
+```ts
+import { Router, type Strategy } from '@layerall/core';
+
+/** O que só quem usa sabe: o preço de cada provedor, com a moeda, em centavos por mil unidades. */
+type Preco = { centavosPorMil: number; moeda: 'BRL' | 'USD' };
+const precos: Record<string, Preco> = {
+  local: { centavosPorMil: 0, moeda: 'BRL' },
+  nuvemA: { centavosPorMil: 150, moeda: 'BRL' },
+  nuvemB: { centavosPorMil: 150, moeda: 'BRL' },
+};
+
+/** Menor preço primeiro; no empate, a menor latência; persistindo, a ordem da policy (o sort é estável). */
+const maisBarato: Strategy = ctx => {
+  const { somenteGratuito } = ctx.payload.data as { somenteGratuito?: boolean };
+  const candidatos = ctx.eligible.filter(
+    p => !somenteGratuito || precos[p.id].centavosPorMil === 0
+  );
+  const moedas = new Set(
+    candidatos.filter(p => precos[p.id].centavosPorMil > 0).map(p => precos[p.id].moeda)
+  );
+  if (moedas.size > 1) throw new Error('preços em moedas diferentes: informe o câmbio');
+  return [...candidatos].sort(
+    (a, b) =>
+      precos[a.id].centavosPorMil - precos[b.id].centavosPorMil ||
+      (a.baseLatency ?? 0) - (b.baseLatency ?? 0)
+  );
+};
+
+const router = new Router({ policy, providers, strategies: { mais_barato: maisBarato } });
+
+await router.execute(
+  'falar',
+  { data: { texto: 'Olá', somenteGratuito: true } },
+  { strategy: 'mais_barato' }
+);
+```
+
+- **Onde vale:** só no `Router` em que foi registrada, em `RouterOptions.strategies`. Um nome de estratégia embutida é recusado no construtor.
+- **Como se usa:** pelo nome, na policy (`"strategy": "mais_barato"`), no `options.strategy` do request ou em `defaultStrategy`. O `StrategyName` aceita o nome sem cast e mantém o autocomplete das embutidas.
+- **O que recebe:** o `SelectionContext`, com os provedores elegíveis (os da policy que não estão desabilitados, na ordem da policy), o `payload` do request e os `weights` da operação.
+- **O que devolve:** um provedor ou uma lista. A lista é a ordem de tentativa: se um provedor falha, o `Router` passa ao próximo, com retries e observer como nas embutidas.
+- **Síncrona:** se a escolha depende de dado externo (preço, nota), carregue-o antes e leia-o na estratégia.
+- **Com `failover: true` explícito**, o `Router` tenta na ordem da policy sem consultar a estratégia, como faz com as embutidas.
+- **Não vale como `fallbackStrategy` do `geo_rule`**, que aceita só as embutidas.
+
+Quando a estratégia própria não deixa chamar ninguém, o resultado é `failed` sem nenhuma tentativa:
+
+| Código              | Quando                                                              |
+| ------------------- | ------------------------------------------------------------------- |
+| `unknown_strategy`  | O nome não é de uma embutida nem de uma registrada neste `Router`   |
+| `no_selection`      | A estratégia devolveu `null` ou lista vazia: nenhum provedor atende |
+| `invalid_selection` | A estratégia escolheu um provedor que não está entre os elegíveis   |
+| `strategy_error`    | A estratégia lançou uma exceção; a mensagem dela vem em `error`     |
 
 ## Combinando estratégias
 

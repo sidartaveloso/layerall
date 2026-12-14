@@ -18,13 +18,13 @@ npm install @layerall/sdk
 
 ## Conceitos em 30 segundos
 
-| Termo        | O que é                                                                                                                    |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| **Provider** | Um adaptador que chama um provedor real (Google Maps, Stripe, etc.)                                                        |
-| **Policy**   | Um JSON que define quais provedores usar e qual estratégia por operação                                                    |
-| **Strategy** | Algoritmo que escolhe qual provedor será chamado (round_robin, load_balance, most_fast, failover, geo_rule, priority_race, fan_out) |
-| **Router**   | O core: recebe uma operação, aplica a policy, executa a estratégia com retries e fallback                                  |
-| **Observer** | Hook opcional para coletar métricas de cada tentativa                                                                      |
+| Termo        | O que é                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Provider** | Um adaptador que chama um provedor real (Google Maps, Stripe, etc.)                                                                                          |
+| **Policy**   | Um JSON que define quais provedores usar e qual estratégia por operação                                                                                      |
+| **Strategy** | Algoritmo que escolhe qual provedor será chamado (round_robin, load_balance, most_fast, failover, geo_rule, priority_race, fan_out, ou uma escrita por você) |
+| **Router**   | O core: recebe uma operação, aplica a policy, executa a estratégia com retries e fallback                                                                    |
+| **Observer** | Hook opcional para coletar métricas de cada tentativa                                                                                                        |
 
 ## Mão na massa: primeiro Router
 

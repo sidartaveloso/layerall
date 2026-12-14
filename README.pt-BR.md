@@ -19,7 +19,7 @@
 ### Princípios
 
 - **Contratos unificados** — Interface estável (`create()`, `send()`, `status()`, `cancel()`) mapeada para cada provedor
-- **Estratégias plugáveis** — round‑robin, load‑balance, mais‑rápido/menor‑latência, failover
+- **Estratégias plugáveis** — round‑robin, load‑balance, mais‑rápido/menor‑latência, failover, geo‑rule, priority race, fan‑out ou a sua
 - **Resiliência** — retries, circuit breaker e fallback automático por operação
 - **Observabilidade** — latência, erros, dispersão de custo e `providerReceipt` auditável
 - **Governança** — policies por tenant/rota, rate‑limit, webhooks normalizados
@@ -62,12 +62,16 @@ console.log(result.id, result.provider, result.status);
 
 ## Estratégias
 
-| Estratégia     | Descrição                                       |
-| -------------- | ----------------------------------------------- |
-| `round_robin`  | Distribui o volume igualmente entre provedores  |
-| `load_balance` | Seleção ponderada pela capacidade do provedor   |
-| `most_fast`    | Escolhe o provedor elegível de menor latência   |
-| `failover`     | Tenta os provedores em ordem até um ter sucesso |
+| Estratégia      | Descrição                                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------------------- |
+| `round_robin`   | Distribui o volume igualmente entre provedores                                                             |
+| `load_balance`  | Seleção ponderada pela capacidade do provedor                                                              |
+| `most_fast`     | Escolhe o provedor elegível de menor latência                                                              |
+| `failover`      | Tenta os provedores em ordem até um ter sucesso                                                            |
+| `geo_rule`      | Roteia pela coordenada do payload sobre regiões GeoJSON (vértices 3D `[lng, lat, alt]` limitam a altitude) |
+| `priority_race` | Dispara todos os elegíveis em paralelo e devolve o primeiro sucesso na ordem de prioridade                 |
+| `fan_out`       | Dispara todos os elegíveis em paralelo e devolve o resultado de cada um, sem vencedor único                |
+| a sua           | Qualquer `Strategy` registrada em `RouterOptions.strategies`, usada pelo nome na policy ou no request      |
 
 ## Releases
 
