@@ -39,7 +39,8 @@
     "docs:build": "pnpm --filter docs build",
     "docs:preview": "pnpm --filter docs preview",
     "landing:dev": "pnpm --filter landing dev",
-    "release": "semantic-release",
+    "release": "semantic-release --no-ci",
+    "release:publish": "pnpm -r --filter \"./packages/*\" publish --access public --no-git-checks",
     "release:dry": "semantic-release --dry-run",
     "commit": "cz"
   },
