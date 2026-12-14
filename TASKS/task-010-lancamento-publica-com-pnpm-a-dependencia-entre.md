@@ -1,6 +1,6 @@
 # 🧩 Task 010 — Lançamento publica com pnpm: a dependência entre pacotes sai com a versão
 
-- Status: in-review
+- Status: done
 - Type: fix
 - Assignee: sidartaveloso
 
