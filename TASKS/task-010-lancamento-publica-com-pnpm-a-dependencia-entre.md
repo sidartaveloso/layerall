@@ -32,7 +32,8 @@ repositório.
       publica no npm
 - [x] `.prettierignore`: o `CHANGELOG.md`, que o `semantic-release` reescreve a cada lançamento, e a pasta `.taskin/`
       saem do `format:check`, que reprovava a develop logo depois de cada release
-- [ ] Marcar como obsoletas no npm as nove versões quebradas, com a mensagem apontando para a 2.2.0
+- [x] Marcar como obsoletas no npm as nove versões quebradas, com a mensagem apontando para a 2.2.0 (`npm deprecate`
+      `@layerall/<pacote>@>=2.0.1 <2.2.0`, conferido com `npm view ... deprecated --prefer-online`)
 
 ## Notes
 
