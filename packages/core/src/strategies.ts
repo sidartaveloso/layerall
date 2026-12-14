@@ -1,24 +1,37 @@
-import type { GeoRuleConfig, OperationPayload, Provider, StrategyName } from './types.js';
+import type {
+  BuiltinStrategyName,
+  GeoRuleConfig,
+  OperationPayload,
+  Provider,
+  StrategyName,
+} from './types.js';
 import { GeoRuleError } from './types.js';
 import { selectGeoRule } from './geo-rule.js';
 
 /**
- * Internal selection context shared by every strategy.
- * Strategies MUST be pure given this state snapshot so they are trivially testable.
+ * What every strategy receives, built-in or registered in
+ * `RouterOptions.strategies`. Strategies MUST be pure given this state
+ * snapshot so they are trivially testable.
  */
 export interface SelectionContext {
+  /** Name the strategy was resolved by (request, policy or router default). */
   strategy: StrategyName;
-  /** Eligible providers, in policy order. */
+  /** Eligible providers (in the tenant policy and not disabled), in policy order. */
   eligible: Provider[];
   /** Provider id weights across all registered providers (policy or provider-weighted). */
   weights: Record<string, number>;
   roundRobinIndex: { value: number };
-  /** Operation payload, read by `geo_rule` to locate the coordinate. */
+  /** Operation payload: what the request asks for. `geo_rule` reads the coordinate here. */
   payload: OperationPayload;
   /** Geographic rules used by `geo_rule`. */
   geo?: GeoRuleConfig;
 }
 
+/**
+ * Picks the provider(s) to call. A list is the attempt order: the Router
+ * moves to the next one when a provider fails. Return only eligible
+ * providers; `null` or an empty list means nobody fits the request.
+ */
 export type Strategy = (ctx: SelectionContext) => Provider | Provider[] | null;
 
 /** Round‑robin: cycles through eligible providers in order. */
@@ -114,7 +127,7 @@ export const geoRule: Strategy = ctx => {
   }
 };
 
-export const strategies: Record<StrategyName, Strategy> = {
+export const strategies: Record<BuiltinStrategyName, Strategy> = {
   round_robin: roundRobin,
   load_balance: loadBalance,
   most_fast: mostFast,
@@ -131,3 +144,7 @@ function resolveWeight(p: Provider, weights: Record<string, number>): number {
   if (typeof p.capacity === 'number') return p.capacity;
   return 1;
 }
+
+/** Whether `name` is one of the strategies that ship with LayerAll. */
+export const isBuiltinStrategy = (name: string): name is BuiltinStrategyName =>
+  Object.prototype.hasOwnProperty.call(strategies, name);

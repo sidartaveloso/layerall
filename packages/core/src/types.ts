@@ -7,8 +7,8 @@ import type { MultiPolygon } from 'geojson';
  */
 export type OperationName = 'create' | 'send' | 'status' | 'cancel' | (string & {});
 
-/** Pluggable routing strategies. */
-export type StrategyName =
+/** Routing strategies that ship with LayerAll. */
+export type BuiltinStrategyName =
   | 'round_robin'
   | 'load_balance'
   | 'most_fast'
@@ -16,6 +16,13 @@ export type StrategyName =
   | 'geo_rule'
   | 'priority_race'
   | 'fan_out';
+
+/**
+ * Name of a routing strategy: a built-in one, or one registered in
+ * `RouterOptions.strategies`. The `(string & {})` keeps autocomplete for the
+ * built-in literals while accepting the names you register.
+ */
+export type StrategyName = BuiltinStrategyName | (string & {});
 
 /** A registered provider implementation. Adapters map domain calls to `invoke`. */
 export interface Provider<TContext = unknown, TResult = unknown> {
@@ -132,8 +139,11 @@ export interface GeoRuleConfig {
     /** GeoJSON MultiPolygon; vertices accept `[lng, lat, alt?]`. */
     multipolygon: MultiPolygon;
   }>;
-  /** Strategy applied among the providers of every matched rule (default `round_robin`). */
-  fallbackStrategy?: StrategyName;
+  /**
+   * Built-in strategy applied among the providers of every matched rule
+   * (default `round_robin`). A registered custom strategy is not accepted here.
+   */
+  fallbackStrategy?: BuiltinStrategyName;
 }
 
 /** Error codes raised by the `geo_rule` strategy. */
